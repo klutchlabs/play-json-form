@@ -1,9 +1,9 @@
 package givers.form
 
 import givers.form.Mapping.ErrorSpec
-import givers.form.helpers.{BaseSpec, Tuples}
+import givers.form.helpers.BaseSpec
 import play.api.libs.json.{JsDefined, Json}
-import utest.{Tests, *}
+import utest.{Tests, _}
 
 import scala.util.{Failure, Success}
 
@@ -14,7 +14,7 @@ object ComplexObjectMappingSpec extends BaseSpec {
   val mapping = Mappings
     .obj(
       Complex.apply,
-      Tuples.to[Complex],
+      Complex.unapply,
       "first" -> Mappings.text(allowEmpty = false),
       "second" -> Mappings.text(allowEmpty = false).transform[String](
         bind = { (value, context) =>
@@ -33,7 +33,7 @@ object ComplexObjectMappingSpec extends BaseSpec {
       ),
       "nested" -> Mappings.obj(
         Nested.apply,
-        Tuples.to[Nested] andThen (_.map(_._1)),
+        Nested.unapply,
         "third"  -> Mappings.text(allowEmpty = false).transform[String](
           bind = { (value, context) =>
             context.parentOpt.map(_.current("second")) match {
@@ -47,33 +47,33 @@ object ComplexObjectMappingSpec extends BaseSpec {
     )
 
   val tests = Tests {
-    test("ComplexObjectMapping") {
-      test("bind") {
+    "ComplexObjectMapping" - {
+      "bind" - {
         val json = Json.obj("first" -> "f", "second" -> "s", "nested" -> Json.obj("third" -> "t"))
         assert(mapping.bind(JsDefined(json), BindContext.empty) == Success(Complex("f", "s-f", Nested("t-s-f"))))
       }
 
-      test("fails on first") {
-        val json = Json.obj("first" -> "", "second" -> "s", "nested" -> Json.obj("third" -> "t"))
+      "fails on first" - {
+        val json = Json.obj("first" -> "", "second" -> "s",  "nested" -> Json.obj("third" -> "t"))
         assert(mapping.bind(JsDefined(json), BindContext.empty) == Failure(new ValidationException(Seq(new ValidationMessage("first.error.required")))))
       }
 
-      test("fails on second") {
-        val json = Json.obj("first" -> "f", "second" -> "", "nested" -> Json.obj("third" -> "t"))
+      "fails on second" - {
+        val json = Json.obj("first" -> "f", "second" -> "",  "nested" -> Json.obj("third" -> "t"))
         assert(mapping.bind(JsDefined(json), BindContext.empty) == Failure(new ValidationException(Seq(new ValidationMessage("second.error.required")))))
       }
 
-      test("fails on third") {
-        val json = Json.obj("first" -> "f", "second" -> "s", "nested" -> Json.obj("third" -> ""))
+      "fails on third" - {
+        val json = Json.obj("first" -> "f", "second" -> "s",  "nested" -> Json.obj("third" -> ""))
         assert(mapping.bind(JsDefined(json), BindContext.empty) == Failure(new ValidationException(Seq(new ValidationMessage("nested.third.error.required")))))
       }
 
-      test("unbind") {
+      "unbind" - {
         assert(mapping.unbind(Complex("f", "s-f", Nested("t-s-f")), UnbindContext.empty) == Json.obj("first" -> "f", "second" -> "s", "nested" -> Json.obj("third" -> "t")))
         assert(mapping.unbind(Complex("a", "s-a", Nested("t-s-a")), UnbindContext.empty) == Json.obj("first" -> "a", "second" -> "first-is-not-f", "nested" -> Json.obj("third" -> "t")))
       }
 
-      test("all errors") {
+      "all errors" - {
         assert(mapping.getAllErrors() == Set(
           ErrorSpec("first.error.required"),
           ErrorSpec("second.error.required"),

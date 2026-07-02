@@ -1,5 +1,10 @@
 name := "play3-json-form"
-version := "1.3.0"
+// Klutch/punch patch: restore Scala 2.13 cross-compilation, which upstream dropped in the
+// "Support Play 3" (#9) commit when it renamed play-json-form -> play3-json-form and switched
+// scalaVersion straight to 3.3.6. The actual src/main sources have no Scala-3-only syntax (verified
+// against upstream HEAD), so cross-building for 2.13 alongside 3.x is safe. Published via JitPack
+// (com.github.ngohgia:play-json-form) since Maven Central only ever got the Scala-3-only build.
+version := "1.3.0-punch1"
 
 lazy val generator = (project in file("generator"))
   .settings(
@@ -8,15 +13,16 @@ lazy val generator = (project in file("generator"))
     mainClass := Some("givers.form.generator.Main"),
     publish / skip := true
   )
-scalaVersion := "3.3.6"
+scalaVersion := "2.13.18"
+crossScalaVersions := Seq("2.13.18", "3.3.6")
 
 Test / parallelExecution := false
 
 libraryDependencies ++= Seq(
-  "org.playframework" %% "play" % "3.0.8",
-  "org.playframework" %% "play-test" % "3.0.8" % Test,
+  "org.playframework" %% "play" % "3.0.11",
+  "org.playframework" %% "play-test" % "3.0.11" % Test,
   "org.mockito" % "mockito-core" % "5.18.0" % Test,
-  "com.lihaoyi" %% "utest" % "0.9.0" % Test
+  "com.lihaoyi" %% "utest" % "0.8.5" % Test
 )
 testFrameworks += new TestFramework("utest.runner.Framework")
 
